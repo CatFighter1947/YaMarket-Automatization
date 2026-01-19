@@ -1,9 +1,10 @@
 import tools as t
 import tovary
+import consts as c
 
 def main():
     # Укажите путь к вашему файлу
-    excel_file = r"C:\Users\UserMPGU\Desktop\Бизнес\Товарка\Маркет - Матвей\Автоматизация\Отчёты\united_netting_216455899_12-01-2026.xlsx"
+    excel_file = c.TABLE_PATH
 
     # Создайте словарь с себестоимостью товаров (если есть)
     # Формат: {'MRKT-FO0O98D5': 4000, 'MRKT-INENDF88': 1500, ...}

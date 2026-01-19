@@ -102,6 +102,8 @@ class YandexMarketNettingProcessor:
         self.df_orders['is_sale'] = self.df_orders['transaction_source'] == 'Платёж покупателя'
         self.df_orders['is_expense'] = self.df_orders['transaction_source'] == 'Оплата услуг Яндекс.Маркета'
         self.df_orders['is_return'] = self.df_orders['transaction_source'] == 'Возврат платежа покупателя'
+        self.df_orders['is_o_w_r'] = False
+
 
     def calculate_profit_by_order(self, cost_data=None, commission_rate=None):
         """
@@ -136,8 +138,16 @@ class YandexMarketNettingProcessor:
                 print(order_data[order_data['is_sale']])
                 print(order_data)"""
                 order_info = order_data.iloc[order_data[order_data['is_sale']].index[0]]
+                is_o_w_r = False
             else:
                 order_info = order_data.iloc[0]
+                #print(order_data['amount'])
+                #print(order_info)
+                is_o_w_r = True
+                #print(order_data)
+                #print("\n\n")
+
+            #print(order_data)
 
             # Расходы (все платежи Яндексу)
             expenses = order_data[order_data['is_expense']]['amount'].sum()
@@ -147,6 +157,9 @@ class YandexMarketNettingProcessor:
 
             # Выручка (платежи покупателей)
             revenue = order_data[order_data['is_sale']]['amount'].sum() - abs(returns)
+
+            #if order_data["is_o_w_r"].iloc[0]:
+             #   print(expenses)
 
             # дипсик дичь
             """# Определяем SKU товара
@@ -174,7 +187,9 @@ class YandexMarketNettingProcessor:
 
             # Прибыль
             gross_profit = revenue - abs(expenses) - product_cost * order_info["quantity"]
-            net_profit = gross_profit #* 0.94  # Учитываем налог 6%
+            net_profit = gross_profit  #* 0.94  # Учитываем налог 6%
+
+            #print(f"{revenue - abs(expenses)} - {product_cost * order_info["quantity"]} = {net_profit}")
 
             orders_summary.append({
                 'order_id': str(int(order_id)) if not pd.isna(order_id) else 'N/A',
@@ -185,11 +200,12 @@ class YandexMarketNettingProcessor:
                 'revenue': revenue,
                 'yandex_expenses': abs(expenses),
                 'returns': abs(returns),
-                'product_cost': product_cost, #* order_info.get('quantity'), ЭТО НАДО ФИКСИТЬ!!!!!!! 2 - 1, а не просто 1 везде
+                'product_cost': product_cost * order_info.get('quantity'), #ЭТО НАДО ФИКСИТЬ!!!!!!! 2 - 1, а не просто 1 везде
                 'gross_profit': gross_profit,
                 'is_sale':order_info.get('is_sale'),
                 #'tax_6%': gross_profit * 0.06,
                 'net_profit': net_profit,
+                'is_o_w_r': is_o_w_r
                 #'margin_percent': (net_profit / revenue * 100) if revenue > 0 else 0
             })
             """print({
@@ -208,6 +224,7 @@ class YandexMarketNettingProcessor:
                 'net_profit': net_profit,
                 #'margin_percent': (net_profit / revenue * 100) if revenue > 0 else 0
             })"""
+            #print(net_profit)
 
         # Создаём DataFrame
         df_summary = pd.DataFrame(orders_summary)
@@ -388,8 +405,11 @@ class YandexMarketNettingProcessor:
             total_revenue = orders_detail['revenue'].sum()
             total_expenses = orders_detail['yandex_expenses'].sum()
             total_cost = (orders_detail['product_cost'] * orders_detail['is_sale']).sum()# - orders_detail[orders_detail['returns'] > 0]['product_cost'].sum()
-            total_profit = orders_detail['net_profit'].sum()
+            total_o_w_r = orders_detail[orders_detail['is_o_w_r']]['yandex_expenses'].sum()
+            total_profit = orders_detail['net_profit'].sum() - total_o_w_r
             orders_count = len(orders_detail)
+
+            #print(orders_detail)
 
             print(f"\n📦 ОБЩАЯ СТАТИСТИКА:")
             print(f"   Количество заказов: {orders_count}")
@@ -397,6 +417,7 @@ class YandexMarketNettingProcessor:
             print(f"   Расходы на Яндекс: {total_expenses:,.2f} ₽")
             print(f"   Сумма выплаты: {total_revenue - total_expenses:,.2f} ₽")
             print(f"   Себестоимость товаров: {total_cost:,.2f} ₽")
+            print(f"   Операции без прибыли: {total_o_w_r:,.2f} ₽")
             print(f"   Чистая прибыль: {total_profit:,.2f} ₽")
             print(f"   Рентабельность: {(total_profit / total_revenue * 100):.1f}%")
             print(f"   Средний чек: {(total_revenue / orders_count):,.0f} ₽")
