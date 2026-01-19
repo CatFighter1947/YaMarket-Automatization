@@ -1,0 +1,3 @@
+.idea/           # Игнорировать всю папку (слеш в конце)
+__pycache__/
+yandex_market_reports/    
