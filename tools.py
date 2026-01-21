@@ -6,7 +6,26 @@ import warnings
 
 warnings.filterwarnings('ignore')
 
+def remove_rows_with_string(df, search_string):
+    """
+    Удаляет строки, содержащие search_string в любом столбце
+    """
+    # Создаем копию для безопасности
+    df_clean = df.copy().dropna(how='all')
 
+    # Создаем пустую маску
+    mask = pd.Series(False, index=df_clean.index)
+
+    # Проверяем каждый столбец
+    for column in df_clean.columns:
+        # Преобразуем все значения в строки и ищем подстроку
+        column_mask = df_clean[column].astype(str).str.lower().str.contains(search_string.lower(), na=False)
+        mask = mask | column_mask
+
+        # Удаляем строки, где маска = True
+        df_clean = df_clean[~mask].reset_index(drop=True)
+
+        return df_clean
 class YandexMarketNettingProcessor:
     """Класс для обработки отчётов 'Платёжный поручение' от Яндекс Маркета"""
 
@@ -46,10 +65,14 @@ class YandexMarketNettingProcessor:
 
             # Обработка данных
             self._clean_and_prepare_data()
+            self.df_orders = remove_rows_with_string(self.df_orders, "Информация о бизнесе")
+            self.df_orders = remove_rows_with_string(self.df_orders, "ID бизнес-аккаунта")
+
 
         except Exception as e:
             print(f"❌ Ошибка при загрузке файла: {e}")
             raise
+
 
     def _clean_and_prepare_data(self):
         """Очистка и подготовка данных"""
@@ -59,7 +82,7 @@ class YandexMarketNettingProcessor:
 
         # 2. Переименовываем ключевые колонки для удобства
         column_mapping = {
-            'Номер заказа': 'order_id',
+            'Номер заказа или отгрузки': 'order_id',
             'Дата создания заказа': 'order_date',
             'Дата доставки заказа': 'delivery_date',
             'Ваш SKU': 'sku',
